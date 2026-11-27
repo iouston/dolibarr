@@ -327,6 +327,7 @@ $arrayfields = array(
 	'f.import_key' => array('type' => 'varchar(14)', 'label' => 'ImportId', 'enabled' => '1', 'visible' => -2, 'position' => 990),
 	'f.dispute_status' => array('label' => "DisputeStatus", 'checked' => '-1', 'position' => 999),
 	'f.fk_statut' => array('label' => "Status", 'checked' => '1', 'position' => 1000),
+	'quick_payment' => array('label' => "QuickPayment", 'checked' => '0', 'enabled' => (($user->hasRight('facture', 'paiement') && $contextpage != 'poslist') ? '1' : '0'), 'position' => 1010),
 );
 if ($user->socid) {
 	unset($arrayfields['f.note_private']);
@@ -2104,6 +2105,10 @@ if (!empty($arrayfields['f.fk_statut']['checked'])) {
 	print $form->multiselectarray('search_status', $liststatus, $search_status, 0, 0, 'search_status width100 onrightofpage', 1, 0);
 	print '</td>';
 }
+// Quick payment
+if (!empty($arrayfields['quick_payment']['checked'])) {
+	print '<td class="liste_titre"></td>';
+}
 // Action column
 if (!$conf->main_checkbox_left_column) {
 	print '<td class="liste_titre center maxwidthsearch actioncolumn">';
@@ -2369,6 +2374,11 @@ if (!empty($arrayfields['f.dispute_status']['checked'])) {
 // Status
 if (!empty($arrayfields['f.fk_statut']['checked'])) {
 	print_liste_field_titre($arrayfields['f.fk_statut']['label'], $_SERVER["PHP_SELF"], "f.fk_statut,f.paye,f.type", "", $param, '', $sortfield, $sortorder, 'center ');
+	$totalarray['nbfield']++;
+}
+// Quick payment
+if (!empty($arrayfields['quick_payment']['checked'])) {
+	print_liste_field_titre($arrayfields['quick_payment']['label'], $_SERVER["PHP_SELF"], "", "", $param, '', $sortfield, $sortorder, 'center ');
 	$totalarray['nbfield']++;
 }
 // Action column
@@ -3315,6 +3325,21 @@ if ($num > 0) {
 				}
 			}
 
+			// Quick payment (only main currency is supported)
+			if (!empty($arrayfields['quick_payment']['checked'])) {
+				print '<td class="center nowraponall">';
+				if ($obj->status == Facture::STATUS_VALIDATED && empty($obj->paye) && $obj->type != Facture::TYPE_CREDIT_NOTE
+					&& (!isModEnabled('multicurrency') || empty($obj->multicurrency_code) || $obj->multicurrency_code == $conf->currency)) {
+					print '<a href="#" class="quickpayment-open" data-id="'.((int) $obj->id).'" data-ref="'.dolPrintHTMLForAttribute($obj->ref).'" title="'.dolPrintHTMLForAttribute($langs->transnoentities('DoPayment')).'">';
+					print img_picto('', 'payment');
+					print '</a>';
+				}
+				print '</td>';
+				if (!$i) {
+					$totalarray['nbfield']++;
+				}
+			}
+
 			// Action column (Show the massaction button only when this page is not opened from the Extended POS)
 
 			if (!$conf->main_checkbox_left_column) {
@@ -3385,6 +3410,11 @@ print '</table>'."\n";
 print '</div>'."\n";
 
 print '</form>'."\n";
+
+// Dialog of the quick payment column
+if (!empty($arrayfields['quick_payment']['checked'])) {
+	include DOL_DOCUMENT_ROOT.'/compta/facture/tpl/quickpayment_dialog.tpl.php';
+}
 
 // Show the file area only when this page is not opened from the Extended POS
 if ($contextpage != 'poslist') {
